@@ -49,14 +49,25 @@ export function loadSettings() {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return null;
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && 'certId' in parsed) {
+      const { certId: _removed, ...rest } = parsed;
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(rest));
+      return rest;
+    }
+    return parsed;
   } catch {
     return null;
   }
 }
 
 export function saveSettings(settings) {
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  if (!settings || typeof settings !== 'object') {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    return;
+  }
+  const { certId: _omitSecret, ...safeSettings } = settings;
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(safeSettings));
 }
 
 // ─── Token Storage ────────────────────────────────────────────────────────────
