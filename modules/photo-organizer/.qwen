@@ -1,0 +1,19 @@
+# Qwen Configuration - EBAY_INVENTORY_PHOTO_ORGANIZER
+
+## Project Type
+Python Image Processing Pipeline
+
+## Context
+- Environment: Conda
+- AI Backends: Ollama, Gemini
+- Server: Node.js (server.js)
+
+## Preferences
+- Respect annotation_cache and __pycache__ ignores
+- Maintain fallback modules for reliability
+- Document configuration in config.json
+
+## Run Commands
+- Pipeline: run_inventory_pipeline.bat
+- App: start_app.bat
+- Minimal: start_minimal.bat
