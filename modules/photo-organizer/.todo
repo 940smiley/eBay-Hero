@@ -1,0 +1,20 @@
+# TODO - EBAY_INVENTORY_PHOTO_ORGANIZER
+
+## Current Tasks
+- [ ] Review main pipeline execution flow
+- [ ] Test AI identification module accuracy
+- [ ] Validate background removal fallback
+- [ ] Clean up duplicate scripts (multiple .bat files)
+
+## Pending
+- [ ] Consolidate requirements.txt files
+- [ ] Document API keys and configuration
+- [ ] Test HEIC converter integration
+- [ ] Review memory optimization implementation
+
+## Completed
+- [x] Main pipeline implementation
+- [x] Background removal module
+- [x] Auto-tagging system
+- [x] Interactive annotation tools
+- [x] Batch processing
