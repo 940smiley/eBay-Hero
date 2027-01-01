@@ -1,0 +1,20 @@
+# Agent Configuration - EBAY_INVENTORY_PHOTO_ORGANIZER
+
+## Purpose
+Automated eBay inventory photo organization with AI enhancement
+
+## Tech Stack
+- Language: Python
+- AI: Ollama, Gemini, Ollama prompts
+- Features: Background removal, auto-tagging, cropping, deduplication
+
+## Rules
+- Maintain conda environment compatibility
+- Keep fallback modules for critical features
+- Preserve original + refactored code versions
+
+## Agent Behavior
+- Test AI identification before batch processing
+- Validate image formats before processing
+- Monitor memory usage during batch operations
+- Log all enhancement operations

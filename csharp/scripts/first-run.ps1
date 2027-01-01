@@ -24,7 +24,7 @@ function Step {
         throw
     }
 }
-Step 'Confirm repository path' { if ((Get-RepoRoot) -ne 'D:\WORK\Projects\ACTIVE\eBayHero') { throw 'Repository path mismatch.' } }
+Step 'Confirm repository path' { if (-not (Test-Path -LiteralPath (Join-Path $repo 'eBayHero.sln'))) { throw "eBayHero.sln not found under $repo" } }
 Step 'Configure project-safe paths' { & (Join-Path $PSScriptRoot 'configure-paths.ps1') -Apply:(!$DryRun) }
 Step 'Doctor diagnostics' { & (Join-Path $PSScriptRoot 'doctor.ps1') -DryRun:$DryRun }
 Step 'Restore dependencies' { & (Join-Path $PSScriptRoot 'restore.ps1') -DryRun:$DryRun }

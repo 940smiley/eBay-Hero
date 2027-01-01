@@ -142,6 +142,63 @@
                             </Grid>
                         </GroupBox>
 
+                        <GroupBox Header="AI Model &amp; Provider Override (Developer Only)" Margin="0,0,0,16" Style="{StaticResource ModernGroupBox}" Visibility="{Binding ShowDeveloperSettings, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Grid Margin="8">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="150"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <CheckBox Grid.Row="0" Grid.ColumnSpan="2"
+                                          Content="Allow Any AI Model &amp; Provider (Developer Build Only)"
+                                          IsChecked="{Binding DevAllowAnyAiProvider}"
+                                          IsEnabled="{Binding IsDeveloperBuild}"
+                                          Margin="0,4,0,10"
+                                          Style="{StaticResource ModernCheckBox}"/>
+
+                                <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,6,8,6" Text="AI Provider:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                <ComboBox Grid.Row="1" Grid.Column="1" Margin="0,6,0,6"
+                                          ItemsSource="{Binding AvailableAiProviders}"
+                                          Text="{Binding DevAiProvider, UpdateSourceTrigger=PropertyChanged}"
+                                          IsEditable="True"
+                                          IsEnabled="{Binding DevAllowAnyAiProvider}"/>
+
+                                <TextBlock Grid.Row="2" Grid.Column="0" Margin="0,6,8,6" Text="API Wire Format:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                <ComboBox Grid.Row="2" Grid.Column="1" Margin="0,6,0,6"
+                                          ItemsSource="{Binding AvailableAiApiFormats}"
+                                          SelectedItem="{Binding DevAiApiFormat}"
+                                          IsEnabled="{Binding DevAllowAnyAiProvider}"/>
+
+                                <TextBlock Grid.Row="3" Grid.Column="0" Margin="0,6,8,6" Text="Model Identifier:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                <ComboBox Grid.Row="3" Grid.Column="1" Margin="0,6,0,6"
+                                          ItemsSource="{Binding SuggestedAiModels}"
+                                          Text="{Binding DevAiModel, UpdateSourceTrigger=PropertyChanged}"
+                                          IsEditable="True"
+                                          IsEnabled="{Binding DevAllowAnyAiProvider}"/>
+
+                                <TextBlock Grid.Row="4" Grid.Column="0" Margin="0,6,8,6" Text="Custom Endpoint URL:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                <TextBox Grid.Row="4" Grid.Column="1" Margin="0,6,0,6"
+                                         Text="{Binding DevAiEndpoint, UpdateSourceTrigger=PropertyChanged}"
+                                         IsEnabled="{Binding DevAllowAnyAiProvider}"
+                                         Style="{StaticResource ModernTextBox}"/>
+
+                                <TextBlock Grid.Row="5" Grid.Column="0" Margin="0,6,8,6" Text="Provider API Key:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                <PasswordBox Grid.Row="5" Grid.Column="1" Margin="0,6,0,6"
+                                             x:Name="DevAiKeyBox"
+                                             PasswordChanged="DevAiKeyBox_PasswordChanged"
+                                             IsEnabled="{Binding DevAllowAnyAiProvider}"
+                                             Style="{StaticResource ModernPasswordBox}"/>
+                            </Grid>
+                        </GroupBox>
+
                         <TextBlock Text="Developer settings are for advanced configuration and troubleshooting." 
                                    FontStyle="Italic" 
                                    Foreground="{StaticResource TextSecondaryBrush}" 

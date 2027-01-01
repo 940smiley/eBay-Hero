@@ -10,7 +10,7 @@ jobs:
       EA_BUILD_ROOT: ${{ runner.temp }}\ebay-hero-build
       EA_RELEASE_ROOT: ${{ github.workspace }}\artifacts\release\windows
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
@@ -18,7 +18,7 @@ jobs:
       - run: dotnet test csharp/eBayHero.sln -c Release
       - shell: pwsh
         run: ./csharp/scripts/publish-portable.ps1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: eBay-Hero-windows-release
           path: artifacts/release/windows
