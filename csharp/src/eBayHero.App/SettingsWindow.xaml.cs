@@ -13,10 +13,14 @@ public partial class SettingsWindow : Window
         _viewModel = viewModel;
         DataContext = viewModel;
         
-        // Load the OpenAI API key into the PasswordBox
+        // Load the API keys into the PasswordBoxes
         if (viewModel.OpenAiApiKey != null)
         {
             OpenAiKeyBox.Password = viewModel.OpenAiApiKey;
+        }
+        if (viewModel.DevAiApiKey != null)
+        {
+            DevAiKeyBox.Password = viewModel.DevAiApiKey;
         }
     }
 
@@ -28,5 +32,10 @@ public partial class SettingsWindow : Window
     private void OpenAiKeyBox_PasswordChanged(object sender, RoutedEventArgs e)
     {
         _viewModel.OpenAiApiKey = OpenAiKeyBox.Password;
+    }
+
+    private void DevAiKeyBox_PasswordChanged(object sender, RoutedEventArgs e)
+    {
+        _viewModel.DevAiApiKey = DevAiKeyBox.Password;
     }
 }

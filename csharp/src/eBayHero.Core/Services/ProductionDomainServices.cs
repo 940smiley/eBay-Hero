@@ -253,9 +253,10 @@ public sealed class SecretRedactor : ISecretRedactor
         var redacted = text;
         var patterns = new[]
         {
-            @"(?i)(client[_ -]?secret|cert[_ -]?id|access[_ -]?token|refresh[_ -]?token|password)\s*[:=]\s*[""']?[^""'\s]+",
+            @"(?i)(client[_ -]?secret|cert[_ -]?id|access[_ -]?token|refresh[_ -]?token|api[_ -]?key|openai[_ -]?api[_ -]?key|gemini[_ -]?api[_ -]?key|anthropic[_ -]?api[_ -]?key|openrouter[_ -]?api[_ -]?key|OpenAiApiKey|DevAiApiKey|x-api-key|x-goog-api-key|password)\s*[:=]\s*[""']?[^""'\s,;]+",
             @"(?i)(Authorization:\s*Bearer\s+)[A-Za-z0-9._~+/=-]+",
-            @"(?i)(Authorization:\s*Basic\s+)[A-Za-z0-9+/=]+"
+            @"(?i)(Authorization:\s*Basic\s+)[A-Za-z0-9+/=]+",
+            @"\b(?:sk-(?:proj-|ant-)?[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z\-_]{20,})\b"
         };
 
         foreach (var pattern in patterns)
