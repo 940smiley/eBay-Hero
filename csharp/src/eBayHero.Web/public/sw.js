@@ -1,13 +1,10 @@
 // sw.js - Service Worker for eBay Hero Command Center
 
-const CACHE_NAME = 'ebay-hero-v1';
+const CACHE_NAME = 'ebay-hero-v2';
 const ASSETS = [
   '/',
   '/index.html',
-  '/manifest.json',
-  '/src/main.jsx',
-  '/src/App.jsx',
-  '/src/index.css'
+  '/manifest.json'
 ];
 
 self.addEventListener('install', (e) => {

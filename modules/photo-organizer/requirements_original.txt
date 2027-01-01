@@ -1,0 +1,13 @@
+Pillow
+numpy
+scikit-image
+requests
+opencv-python
+rembg
+torch
+torchvision
+ollama
+huggingface_hub
+sentence-transformers
+transformers
+onnxruntime

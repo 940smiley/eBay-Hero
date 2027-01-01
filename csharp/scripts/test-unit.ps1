@@ -13,6 +13,8 @@ try {
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     & dotnet test .\tests\eBayHero.Infrastructure.Tests\eBayHero.Infrastructure.Tests.csproj -c Release
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    & dotnet test .\tests\eBayHero.Plugins.Tests\eBayHero.Plugins.Tests.csproj -c Release
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 finally {
     Pop-Location
