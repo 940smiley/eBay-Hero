@@ -11,6 +11,8 @@ public sealed class FileLoggerProvider(string logDirectory, ISecretRedactor? red
 
     private sealed class FileLogger(string logDirectory, string categoryName, ISecretRedactor? redactor) : ILogger
     {
+        private static readonly object WriteLock = new();
+
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
         public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Information;
 
@@ -26,7 +28,6 @@ public sealed class FileLoggerProvider(string logDirectory, ISecretRedactor? red
                 return;
             }
 
-            Directory.CreateDirectory(logDirectory);
             var path = Path.Combine(logDirectory, $"eBayHero_{DateTimeOffset.Now:yyyyMMdd}.log");
             var line = $"{DateTimeOffset.Now:O} [{logLevel}] {categoryName} {formatter(state, exception)} {exception}";
             if (redactor is not null)
@@ -34,7 +35,11 @@ public sealed class FileLoggerProvider(string logDirectory, ISecretRedactor? red
                 line = redactor.Redact(line);
             }
 
-            File.AppendAllLines(path, [line]);
+            lock (WriteLock)
+            {
+                Directory.CreateDirectory(logDirectory);
+                File.AppendAllLines(path, [line]);
+            }
         }
     }
 }

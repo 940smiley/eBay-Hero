@@ -5,12 +5,19 @@
  * We exchange the code for tokens via our local API bridge and navigate home.
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { handleOAuthCallback } from '../lib/ebayOAuth.js';
 
 export default function OAuthCallback({ onSuccess, onError }) {
   const [status, setStatus] = useState('exchanging'); // 'exchanging' | 'success' | 'error'
   const [message, setMessage] = useState('');
+  const onSuccessRef = useRef(onSuccess);
+  const onErrorRef = useRef(onError);
+
+  useEffect(() => {
+    onSuccessRef.current = onSuccess;
+    onErrorRef.current = onError;
+  }, [onSuccess, onError]);
 
   useEffect(() => {
     (async () => {
@@ -23,7 +30,7 @@ export default function OAuthCallback({ onSuccess, onError }) {
         await handleOAuthCallback();
         setStatus('success');
         setMessage('eBay account connected! Returning to dashboard...');
-        onSuccess?.();
+        onSuccessRef.current?.();
         setTimeout(() => {
           window.history.replaceState({}, '', '/');
           window.location.reload();
@@ -31,7 +38,7 @@ export default function OAuthCallback({ onSuccess, onError }) {
       } catch (e) {
         setStatus('error');
         setMessage(e.message);
-        onError?.(e.message);
+        onErrorRef.current?.(e.message);
       }
     })();
   }, []);
