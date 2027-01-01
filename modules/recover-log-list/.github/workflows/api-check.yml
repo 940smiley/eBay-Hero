@@ -1,0 +1,22 @@
+name: API check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m venv .venv
+      - run: . .venv/bin/activate && pip install --upgrade pip
+      - run: . .venv/bin/activate && pip install -r requirements.txt
+      - run: . .venv/bin/activate && python -m compileall app tests

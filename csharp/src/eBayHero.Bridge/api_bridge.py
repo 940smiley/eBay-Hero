@@ -508,6 +508,41 @@ async def run_seed_sort(request: Request):
     }
 
 
+class DeveloperAiConfig(BaseModel):
+    allow_any_provider: bool = False
+    provider_id: str = "local-heuristic"
+    model: str = ""
+    endpoint_url: str = ""
+    api_format: str = "auto"
+
+
+_STANDARD_AI_PROVIDERS = {"local-heuristic", "openai", "local-endpoint"}
+_dev_ai_config = DeveloperAiConfig()
+
+
+@app.get("/api/ai/config")
+async def get_ai_config():
+    return {
+        "developer_mode": os.getenv("EBAY_HERO_DEV_MODE") == "1",
+        "config": _dev_ai_config.model_dump(),
+    }
+
+
+@app.post("/api/ai/config")
+async def update_ai_config(payload: DeveloperAiConfig):
+    global _dev_ai_config
+    provider = (payload.provider_id or "local-heuristic").strip()
+    is_dev = os.getenv("EBAY_HERO_DEV_MODE") == "1"
+    if (payload.allow_any_provider or provider.lower() not in _STANDARD_AI_PROVIDERS) and not is_dev:
+        raise HTTPException(
+            status_code=403,
+            detail="Arbitrary AI providers and models require EBAY_HERO_DEV_MODE=1.",
+        )
+    _dev_ai_config = payload
+    log.info("Updated AI provider config: provider=%s model=%s dev_override=%s", provider, payload.model, payload.allow_any_provider)
+    return {"status": "saved", "config": _dev_ai_config.model_dump()}
+
+
 # Social Media -----------------------------------------------------------------
 
 @app.get("/api/social/accounts")
