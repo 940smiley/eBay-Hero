@@ -4,20 +4,32 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Input;
+using eBayHero.Core.AI;
+using eBayHero.Core.Services;
 using Microsoft.Extensions.Logging;
 
 namespace eBayHero.App.ViewModels;
 
 public sealed class SettingsViewModel : INotifyPropertyChanged
 {
+    private static readonly SecretReference OpenAiSecretRef = new("ai-provider", "openai-api-key");
+    private static readonly SecretReference DeveloperAiSecretRef = new("ai-provider", "developer-api-key");
+
     private readonly ILogger<SettingsViewModel> _logger;
     private readonly string _settingsPath;
+    private readonly ISecretStore? _secretStore;
     private bool _showDeveloperSettings;
 
-    public SettingsViewModel(ILogger<SettingsViewModel> logger, string settingsPath)
+    public SettingsViewModel(
+        ILogger<SettingsViewModel> logger,
+        string settingsPath,
+        ISecretStore? secretStore = null,
+        bool isDeveloperBuild = false)
     {
         _logger = logger;
         _settingsPath = settingsPath;
+        _secretStore = secretStore;
+        IsDeveloperBuild = isDeveloperBuild;
         LoadSettings();
         
         SaveCommand = new RelayCommand(SaveSettings);
@@ -91,6 +103,42 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         set { _devLogPath = value; OnPropertyChanged(); }
     }
 
+    public bool IsDeveloperBuild { get; }
+
+    public IReadOnlyList<string> AvailableAiProviders { get; } =
+    [
+        "local-heuristic",
+        "openai",
+        "gemini",
+        "anthropic",
+        "openrouter",
+        "ollama",
+        "local-endpoint",
+        "custom"
+    ];
+
+    public IReadOnlyList<string> AvailableAiApiFormats { get; } =
+    [
+        nameof(AiProviderApiFormat.Auto),
+        nameof(AiProviderApiFormat.OpenAiCompatible),
+        nameof(AiProviderApiFormat.Gemini),
+        nameof(AiProviderApiFormat.Anthropic),
+        nameof(AiProviderApiFormat.Ollama),
+        nameof(AiProviderApiFormat.LocalHeuristic),
+        nameof(AiProviderApiFormat.Custom)
+    ];
+
+    public IReadOnlyList<string> SuggestedAiModels { get; } =
+    [
+        "gemini-4-hydrogen",
+        "gemini-4-neon",
+        "gemini-4-carbon",
+        "gpt-4o-mini",
+        "gpt-4o",
+        "claude-sonnet-4-5",
+        "qwen2.5-vl:7b"
+    ];
+
     private bool _devEnableDebugLogging = false;
     public bool DevEnableDebugLogging
     {
@@ -98,10 +146,96 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         set { _devEnableDebugLogging = value; OnPropertyChanged(); }
     }
 
+    private bool _devAllowAnyAiProvider = false;
+    public bool DevAllowAnyAiProvider
+    {
+        get => _devAllowAnyAiProvider;
+        set
+        {
+            var next = IsDeveloperBuild && value;
+            if (_devAllowAnyAiProvider != next)
+            {
+                _devAllowAnyAiProvider = next;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    private string _devAiProvider = "openai";
+    public string DevAiProvider
+    {
+        get => _devAiProvider;
+        set { _devAiProvider = value; OnPropertyChanged(); }
+    }
+
+    private string _devAiApiFormat = nameof(AiProviderApiFormat.Auto);
+    public string DevAiApiFormat
+    {
+        get => _devAiApiFormat;
+        set { _devAiApiFormat = value; OnPropertyChanged(); }
+    }
+
+    private string _devAiModel = "";
+    public string DevAiModel
+    {
+        get => _devAiModel;
+        set { _devAiModel = value; OnPropertyChanged(); }
+    }
+
+    private string _devAiEndpoint = "";
+    public string DevAiEndpoint
+    {
+        get => _devAiEndpoint;
+        set { _devAiEndpoint = value; OnPropertyChanged(); }
+    }
+
+    private string _devAiApiKey = "";
+    public string DevAiApiKey
+    {
+        get => _devAiApiKey;
+        set { _devAiApiKey = value; OnPropertyChanged(); }
+    }
+
     public bool ShowDeveloperSettings
     {
         get => _showDeveloperSettings;
         set { _showDeveloperSettings = value; OnPropertyChanged(); }
+    }
+
+    public AiProviderOptions ToAiProviderOptions()
+    {
+        var format = Enum.TryParse<AiProviderApiFormat>(DevAiApiFormat, ignoreCase: true, out var parsedFormat)
+            ? parsedFormat
+            : AiProviderApiFormat.Auto;
+
+        if (IsDeveloperBuild && DevAllowAnyAiProvider)
+        {
+            return new AiProviderOptions
+            {
+                DeveloperBuildActive = true,
+                AllowAnyAiProvider = true,
+                ProviderId = string.IsNullOrWhiteSpace(DevAiProvider) ? AiProviderOptions.LocalHeuristicProviderId : DevAiProvider.Trim(),
+                Model = DevAiModel?.Trim() ?? string.Empty,
+                EndpointUrl = !string.IsNullOrWhiteSpace(DevAiEndpoint) ? DevAiEndpoint.Trim() : LocalAiEndpoint.Trim(),
+                ApiFormat = format,
+                ApiKey = !string.IsNullOrWhiteSpace(DevAiApiKey) ? DevAiApiKey : OpenAiApiKey
+            };
+        }
+
+        var standardProvider = !string.IsNullOrWhiteSpace(LocalAiEndpoint)
+            ? AiProviderOptions.LocalEndpointProviderId
+            : (!string.IsNullOrWhiteSpace(OpenAiApiKey)
+                ? AiProviderOptions.OpenAiProviderId
+                : AiProviderOptions.LocalHeuristicProviderId);
+
+        return new AiProviderOptions
+        {
+            DeveloperBuildActive = IsDeveloperBuild,
+            AllowAnyAiProvider = false,
+            ProviderId = standardProvider,
+            EndpointUrl = LocalAiEndpoint.Trim(),
+            ApiKey = OpenAiApiKey
+        };
     }
 
     public ICommand SaveCommand { get; }
@@ -139,6 +273,30 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
                 GetString(dev, "DatabasePath", v => DevDatabasePath = v);
                 GetString(dev, "LogPath", v => DevLogPath = v);
                 GetBool(dev, "EnableDebugLogging", v => DevEnableDebugLogging = v);
+                GetBool(dev, "AllowAnyAiProvider", v => DevAllowAnyAiProvider = v);
+                GetString(dev, "AiProvider", v => DevAiProvider = v);
+                GetString(dev, "AiApiFormat", v => DevAiApiFormat = v);
+                GetString(dev, "AiModel", v => DevAiModel = v);
+                GetString(dev, "AiEndpoint", v => DevAiEndpoint = v);
+            }
+
+            if (_secretStore is not null)
+            {
+                var storedOpenAiKey = _secretStore.ReadAsync(OpenAiSecretRef, CancellationToken.None).GetAwaiter().GetResult();
+                if (!string.IsNullOrWhiteSpace(storedOpenAiKey))
+                {
+                    OpenAiApiKey = storedOpenAiKey;
+                }
+                else if (!string.IsNullOrWhiteSpace(OpenAiApiKey))
+                {
+                    _secretStore.SaveAsync(OpenAiSecretRef, OpenAiApiKey, CancellationToken.None).GetAwaiter().GetResult();
+                }
+
+                var storedDevAiKey = _secretStore.ReadAsync(DeveloperAiSecretRef, CancellationToken.None).GetAwaiter().GetResult();
+                if (!string.IsNullOrWhiteSpace(storedDevAiKey))
+                {
+                    DevAiApiKey = storedDevAiKey;
+                }
             }
 
             _logger.LogInformation("Settings loaded from {Path}", _settingsPath);
@@ -153,6 +311,12 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     {
         try
         {
+            if (_secretStore is not null)
+            {
+                SaveOrDeleteSecret(OpenAiSecretRef, OpenAiApiKey);
+                SaveOrDeleteSecret(DeveloperAiSecretRef, DevAiApiKey);
+            }
+
             var settings = new
             {
                 User = new
@@ -162,14 +326,19 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
                     TesseractPath,
                     OcrLanguage,
                     OcrMinimumConfidence,
-                    OpenAiApiKey,
+                    OpenAiApiKey = _secretStore is null ? OpenAiApiKey : string.Empty,
                     LocalAiEndpoint
                 },
                 Developer = new
                 {
                     DatabasePath = DevDatabasePath,
                     LogPath = DevLogPath,
-                    EnableDebugLogging = DevEnableDebugLogging
+                    EnableDebugLogging = DevEnableDebugLogging,
+                    AllowAnyAiProvider = DevAllowAnyAiProvider,
+                    AiProvider = DevAiProvider,
+                    AiApiFormat = DevAiApiFormat,
+                    AiModel = DevAiModel,
+                    AiEndpoint = DevAiEndpoint
                 }
             };
 
@@ -270,9 +439,26 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
 
     private static void GetBool(JsonElement element, string property, Action<bool> setter)
     {
-        if (element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.True || value.ValueKind == JsonValueKind.False)
+        if (element.TryGetProperty(property, out var value) && (value.ValueKind == JsonValueKind.True || value.ValueKind == JsonValueKind.False))
         {
             setter(value.GetBoolean());
+        }
+    }
+
+    private void SaveOrDeleteSecret(SecretReference reference, string value)
+    {
+        if (_secretStore is null)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            _secretStore.DeleteAsync(reference, CancellationToken.None).GetAwaiter().GetResult();
+        }
+        else
+        {
+            _secretStore.SaveAsync(reference, value, CancellationToken.None).GetAwaiter().GetResult();
         }
     }
 

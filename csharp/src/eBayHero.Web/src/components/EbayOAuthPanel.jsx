@@ -10,10 +10,10 @@
  *  - Disconnect / reconnect
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   CheckCircle, XCircle, RefreshCw, ExternalLink, ShieldCheck,
-  AlertTriangle, Settings, Zap, Lock, Unlock, Link2
+  AlertTriangle, Settings, Lock, Unlock, Link2
 } from 'lucide-react';
 import {
   redirectToEbayConsent,
@@ -28,7 +28,6 @@ import { getEbayConnectionStatus, disconnectEbay } from '../lib/api.js';
 
 const EMPTY_SETTINGS = {
   clientId:    '',
-  certId:      '',
   ruName:      '',
   environment: 'sandbox',
 };
@@ -51,6 +50,11 @@ export default function EbayOAuthPanel({ onStatusChange }) {
   const [success, setSuccess]       = useState(null);
   const [showCreds, setShowCreds]   = useState(false);
 
+  const onStatusChangeRef = useRef(onStatusChange);
+  useEffect(() => {
+    onStatusChangeRef.current = onStatusChange;
+  }, [onStatusChange]);
+
   // Check if we returned from eBay with ?code=
   const checkCallback = useCallback(async () => {
     const params = new URLSearchParams(window.location.search);
@@ -63,7 +67,7 @@ export default function EbayOAuthPanel({ onStatusChange }) {
       setToken(tok);
       setConnected(true);
       setSuccess('eBay account connected successfully!');
-      onStatusChange?.('connected');
+      onStatusChangeRef.current?.('connected');
 
       // Clean the URL so a refresh doesn't re-trigger callback
       window.history.replaceState({}, '', window.location.pathname);
@@ -72,7 +76,7 @@ export default function EbayOAuthPanel({ onStatusChange }) {
     } finally {
       setLoading(false);
     }
-  }, [onStatusChange]);
+  }, []);
 
   // Load current status from local token + API
   const refreshStatus = useCallback(async () => {
@@ -92,16 +96,16 @@ export default function EbayOAuthPanel({ onStatusChange }) {
           setCaps([]);
         }
       }
-      onStatusChange?.(connected ? 'connected' : 'disconnected');
+      onStatusChangeRef.current?.(connected ? 'connected' : 'disconnected');
     } finally {
       setLoading(false);
     }
-  }, [onStatusChange]);
+  }, []);
 
   useEffect(() => {
     checkCallback();
     refreshStatus();
-  }, []);
+  }, [checkCallback, refreshStatus]);
 
   const handleSaveSettings = () => {
     saveSettings(settings);
@@ -221,7 +225,7 @@ export default function EbayOAuthPanel({ onStatusChange }) {
             </div>
 
             <div style={{ background: 'rgba(255,215,0,0.06)', border: '1px solid rgba(255,215,0,0.2)', borderRadius: '8px', padding: '10px 14px', fontSize: '12px', color: 'var(--accent-gold)' }}>
-              <strong>Never commit credentials.</strong> These are stored in localStorage only. Get your keys from the{' '}
+              <strong>Never store Client Secrets in the browser.</strong> Only your public App ID and RuName are saved in localStorage; configure <code>EBAY_CLIENT_SECRET</code> on the local API bridge. Get your keys from the{' '}
               <a href="https://developer.ebay.com/my/keys" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-secondary)' }}>
                 eBay Developer Portal ↗
               </a>
@@ -230,10 +234,6 @@ export default function EbayOAuthPanel({ onStatusChange }) {
             <Field label="App ID (Client ID)" value={settings.clientId}
               onChange={v => setSettings(s => ({ ...s, clientId: v }))}
               placeholder="e.g. YourApp-1234-SBX-..." />
-
-            <Field label="Cert ID (Client Secret)" value={settings.certId}
-              onChange={v => setSettings(s => ({ ...s, certId: v }))}
-              placeholder="e.g. SBX-abc123..." type="password" />
 
             <Field label="RuName (OAuth Redirect URI Name)" value={settings.ruName}
               onChange={v => setSettings(s => ({ ...s, ruName: v }))}

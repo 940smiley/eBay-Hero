@@ -5,23 +5,19 @@ import {
   Image as ImageIcon, 
   Sparkles, 
   Scissors, 
-  FolderSearch, 
   Share2, 
   QrCode, 
   RefreshCw, 
   CheckCircle, 
-  AlertCircle, 
   Upload, 
-  Info,
-  Maximize2, 
   RotateCw, 
   Crop, 
   Palette, 
   ExternalLink,
   Compass,
   Check,
-  TrendingUp,
-  Plug
+  Plug,
+  Cpu
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import EbayOAuthPanel from './components/EbayOAuthPanel.jsx';
@@ -132,7 +128,7 @@ export default function App() {
   const [selectedQueueItem, setSelectedQueueItem] = useState(ingestQueue[0]);
 
   // Image Editor State
-  const [editImage, setEditImage] = useState(inventory[0].thumbnail);
+  const [editImage] = useState(inventory[0].thumbnail);
   const [rotation, setRotation] = useState(0);
   const [cropActive, setCropActive] = useState(false);
   const [bgRemoved, setBgRemoved] = useState(false);
@@ -146,7 +142,7 @@ export default function App() {
   const [formatFilter, setFormatFilter] = useState('All');
 
   // Seed Visual Sorting State
-  const [seeds, setSeeds] = useState([
+  const [seeds] = useState([
     { id: 'seed-pokemon', name: 'Pokémon Card Seed', desc: 'CCG Pokemon Cards', sample: 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=80&auto=format&fit=crop&q=60' },
     { id: 'seed-stamp', name: 'US Stamps Seed', desc: '19th century historical stamps', sample: 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=80&auto=format&fit=crop&q=60' }
   ]);
@@ -159,6 +155,23 @@ export default function App() {
     twitter: true
   });
   const [shareStatus, setShareStatus] = useState(null);
+
+  // Developer-Only AI Provider & Model Override (API keys stay in memory / backend, never localStorage)
+  const [devModeEnabled, setDevModeEnabled] = useState(() => Boolean(import.meta.env.DEV));
+  const [devAllowAnyAi, setDevAllowAnyAi] = useState(false);
+  const [devAiConfig, setDevAiConfig] = useState(() => {
+    try {
+      const saved = localStorage.getItem('ebayhero_dev_ai_config');
+      if (saved) return JSON.parse(saved);
+    } catch { /* ignore */ }
+    return {
+      providerId: 'local-heuristic',
+      apiFormat: 'auto',
+      model: 'local-heuristic',
+      endpointUrl: '',
+    };
+  });
+  const [devAiStatus, setDevAiStatus] = useState(null);
 
   // Add Log Helper
   const addLog = (text, type = 'system') => {
@@ -392,6 +405,9 @@ export default function App() {
             {ebayStatus === 'connected' && (
               <span style={{ position: 'absolute', right: '10px', width: '8px', height: '8px', borderRadius: '50%', background: 'var(--accent-success)', boxShadow: '0 0 6px var(--accent-success)' }} />
             )}
+          </button>
+          <button onClick={() => setActiveTab('dev-ai')} className={`nav-btn ${activeTab === 'dev-ai' ? 'active' : ''}`}>
+            <Cpu size={18} /> Dev AI Provider
           </button>
 
           <div style={{ marginTop: 'auto', padding: '12px', background: 'rgba(255,255,255,0.03)', borderRadius: '8px', fontSize: '12px' }}>
@@ -853,6 +869,113 @@ export default function App() {
                   status === 'connected' ? 'success' : 'system'
                 );
               }} />
+            </div>
+          )}
+
+          {/* TAB 9: DEVELOPER-ONLY AI MODEL & PROVIDER OVERRIDE */}
+          {activeTab === 'dev-ai' && (
+            <div className="animate-slide" style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '720px' }}>
+              <div>
+                <h2>Developer AI Provider &amp; Model Override</h2>
+                <p style={{ color: 'var(--text-muted)' }}>
+                  Developer-only setting allowing any AI provider, wire format, custom endpoint, and model identifier.
+                </p>
+              </div>
+
+              <div className="glass" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', fontSize: '13px' }}>
+                  <input
+                    type="checkbox"
+                    checked={devModeEnabled}
+                    onChange={(e) => {
+                      const enabled = e.target.checked;
+                      setDevModeEnabled(enabled);
+                      if (!enabled) setDevAllowAnyAi(false);
+                    }}
+                  />
+                  <span><strong>Enable Developer Mode</strong> (unlocks developer-only overrides)</span>
+                </label>
+
+                <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: devModeEnabled ? 'pointer' : 'not-allowed', fontSize: '13px', opacity: devModeEnabled ? 1 : 0.5 }}>
+                  <input
+                    type="checkbox"
+                    disabled={!devModeEnabled}
+                    checked={devAllowAnyAi}
+                    onChange={(e) => setDevAllowAnyAi(e.target.checked)}
+                  />
+                  <span>Allow Any AI Model &amp; Provider (Developer Only)</span>
+                </label>
+              </div>
+
+              <div className="glass" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px', opacity: devModeEnabled && devAllowAnyAi ? 1 : 0.55 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <label style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Provider ID (any standard or custom provider)</label>
+                  <input
+                    type="text"
+                    disabled={!devModeEnabled || !devAllowAnyAi}
+                    value={devAiConfig.providerId}
+                    onChange={(e) => setDevAiConfig(c => ({ ...c, providerId: e.target.value }))}
+                    placeholder="gemini, openai, anthropic, openrouter, ollama, or custom id"
+                    style={{ background: 'var(--bg-primary)', border: '1px solid rgba(255,255,255,0.1)', padding: '10px', borderRadius: '8px', color: 'var(--text-main)' }}
+                  />
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <label style={{ fontSize: '12px', color: 'var(--text-muted)' }}>API Wire Format</label>
+                  <select
+                    disabled={!devModeEnabled || !devAllowAnyAi}
+                    value={devAiConfig.apiFormat}
+                    onChange={(e) => setDevAiConfig(c => ({ ...c, apiFormat: e.target.value }))}
+                    style={{ background: 'var(--bg-primary)', border: '1px solid rgba(255,255,255,0.1)', padding: '10px', borderRadius: '8px', color: 'var(--text-main)' }}
+                  >
+                    <option value="auto">Auto-detect from Provider</option>
+                    <option value="openai-compatible">OpenAI-Compatible (/v1/chat/completions)</option>
+                    <option value="gemini">Google Gemini (generateContent)</option>
+                    <option value="anthropic">Anthropic Messages (/v1/messages)</option>
+                    <option value="ollama">Ollama Local (/api/chat)</option>
+                    <option value="custom">Custom HTTP</option>
+                  </select>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <label style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Model Identifier (any model)</label>
+                  <input
+                    type="text"
+                    disabled={!devModeEnabled || !devAllowAnyAi}
+                    value={devAiConfig.model}
+                    onChange={(e) => setDevAiConfig(c => ({ ...c, model: e.target.value }))}
+                    placeholder="e.g. gemini-4-hydrogen, claude-sonnet-4-5, gpt-4o, qwen2.5-vl:7b"
+                    style={{ background: 'var(--bg-primary)', border: '1px solid rgba(255,255,255,0.1)', padding: '10px', borderRadius: '8px', color: 'var(--text-main)' }}
+                  />
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <label style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Custom Endpoint URL (optional)</label>
+                  <input
+                    type="text"
+                    disabled={!devModeEnabled || !devAllowAnyAi}
+                    value={devAiConfig.endpointUrl}
+                    onChange={(e) => setDevAiConfig(c => ({ ...c, endpointUrl: e.target.value }))}
+                    placeholder="https://api.openai.com/v1 or http://127.0.0.1:11434"
+                    style={{ background: 'var(--bg-primary)', border: '1px solid rgba(255,255,255,0.1)', padding: '10px', borderRadius: '8px', color: 'var(--text-main)' }}
+                  />
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <button
+                    disabled={!devModeEnabled || !devAllowAnyAi}
+                    onClick={() => {
+                      localStorage.setItem('ebayhero_dev_ai_config', JSON.stringify(devAiConfig));
+                      setDevAiStatus(`Saved developer AI override: ${devAiConfig.providerId} / ${devAiConfig.model || 'default'}`);
+                      addLog(`Developer AI override saved (${devAiConfig.providerId} / ${devAiConfig.model || 'default'}).`, 'system');
+                    }}
+                    className="glowing-button"
+                  >
+                    Save Developer AI Override
+                  </button>
+                  {devAiStatus && <span style={{ fontSize: '12px', color: 'var(--accent-success)' }}>{devAiStatus}</span>}
+                </div>
+              </div>
             </div>
           )}
 

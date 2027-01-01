@@ -1,0 +1,11 @@
+Pillow
+numpy
+scikit-image
+requests
+opencv-python
+torch
+torchvision
+ollama
+huggingface_hub
+sentence-transformers
+transformers
