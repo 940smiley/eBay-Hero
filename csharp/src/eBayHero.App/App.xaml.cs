@@ -3,6 +3,7 @@ using System.IO;
 using System.Text.Json;
 using eBayHero.App.Logging;
 using eBayHero.App.ViewModels;
+using eBayHero.Core.AI;
 using eBayHero.Core.Configuration;
 using eBayHero.Core.Licensing;
 using eBayHero.Core.Services;
@@ -69,9 +70,12 @@ public partial class App : Application
                 services.AddSingleton<SettingsViewModel>(sp =>
                 {
                     var logger = sp.GetRequiredService<ILogger<SettingsViewModel>>();
+                    var secretStore = sp.GetRequiredService<ISecretStore>();
+                    var access = sp.GetRequiredService<IProductAccessService>();
                     var settingsPath = Path.Combine(options.OperationsRoot, "settings.json");
-                    return new SettingsViewModel(logger, settingsPath);
+                    return new SettingsViewModel(logger, settingsPath, secretStore, access.Current.IsDeveloper);
                 });
+                services.AddSingleton<AiProviderOptions>(sp => sp.GetRequiredService<SettingsViewModel>().ToAiProviderOptions());
                 services.AddSingleton<MainViewModel>();
                 services.AddSingleton<MainWindow>();
             })

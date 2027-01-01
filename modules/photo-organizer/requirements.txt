@@ -1,0 +1,11 @@
+Pillow
+numpy
+opencv-python
+imagehash
+rembg
+torch
+torchvision
+ollama
+transformers
+sentence-transformers
+pillow-heif

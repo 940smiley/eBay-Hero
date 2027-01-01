@@ -27,14 +27,15 @@ try {
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     & dotnet publish .\tools\eBayHero.Migrator\eBayHero.Migrator.csproj -c Release -r win-x64 --self-contained true -o (Join-Path $portableRoot 'tools\migrator')
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    Copy-Item -LiteralPath .\docs -Destination (Join-Path $portableRoot 'docs') -Recurse -Force
+    $repoRoot = Resolve-Path (Join-Path $repo '..')
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'docs') -Destination (Join-Path $portableRoot 'docs') -Recurse -Force
     Copy-Item -LiteralPath .\scripts -Destination (Join-Path $portableRoot 'scripts') -Recurse -Force
     if (Test-Path -LiteralPath .\config) { Copy-Item -LiteralPath .\config -Destination (Join-Path $portableRoot 'config') -Recurse -Force }
-    Copy-Item -LiteralPath .\README.md -Destination $portableRoot -Force
-    Copy-Item -LiteralPath .\VERSION.txt -Destination $portableRoot -Force
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'README.md') -Destination $portableRoot -Force
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'VERSION.txt') -Destination $portableRoot -Force
     $manifest = [ordered]@{
-        name = 'eBay Assistance'
-        version = (Get-Content -LiteralPath .\VERSION.txt | Select-Object -First 1).Trim()
+        name = 'eBay Hero'
+        version = (Get-Content -LiteralPath (Join-Path $repoRoot 'VERSION.txt') | Select-Object -First 1).Trim()
         createdUtc = (Get-Date).ToUniversalTime().ToString('o')
         runtime = 'win-x64 self-contained'
         entryPoints = @('eBayHero.App.exe', 'scripts\eBayHero-ControlCenter.ps1', 'tools\cli\eBayHero.Cli.exe', 'tools\migrator\eBayHero.Migrator.exe')
