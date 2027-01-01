@@ -1,6 +1,8 @@
+using eBayHero.Core.AI;
 using eBayHero.Core.Configuration;
 using eBayHero.Core.Ebay;
 using eBayHero.Core.Entitlements;
+using eBayHero.Core.Licensing;
 using eBayHero.Core.Plugins;
 using eBayHero.Core.Services;
 using eBayHero.Infrastructure.Data;
@@ -9,6 +11,7 @@ using eBayHero.Infrastructure.Security;
 using eBayHero.Infrastructure.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace eBayHero.Infrastructure;
 
@@ -35,6 +38,12 @@ public static class DependencyInjection
         services.AddSingleton<IListingDraftService, ListingDraftService>();
         services.AddSingleton<IListingAuditService, ListingAuditService>();
         services.AddSingleton<IEbayConnectionService, EbayConnectionService>();
+        services.TryAddSingleton(new AiProviderOptions());
+        services.TryAddSingleton<IAiCompletionClient>(provider => new AiProviderRouter(
+            provider.GetRequiredService<AiProviderOptions>(),
+            accessService: provider.GetService<IProductAccessService>(),
+            entitlementService: provider.GetService<IEntitlementService>(),
+            redactor: provider.GetRequiredService<ISecretRedactor>()));
         return services;
     }
 

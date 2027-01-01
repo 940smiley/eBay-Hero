@@ -17,8 +17,9 @@ if (-not (Test-Path -LiteralPath $Path)) {
 }
 
 $patterns = @(
-    '(?i)(client[_ -]?secret|cert[_ -]?id|access[_ -]?token|refresh[_ -]?token|password)\s*[:=]\s*["'']?[^"''\s\[]+',
-    '(?i)Authorization:\s*(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+'
+    '(?i)(client[_ -]?secret|cert[_ -]?id|access[_ -]?token|refresh[_ -]?token|api[_ -]?key|openai[_ -]?api[_ -]?key|gemini[_ -]?api[_ -]?key|anthropic[_ -]?api[_ -]?key|openrouter[_ -]?api[_ -]?key|password)\s*[:=]\s*["'']?[^"''\s\[]+',
+    '(?i)Authorization:\s*(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+',
+    '\b(?:sk-(?:proj-|ant-)?[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z\-_]{20,})\b'
 )
 
 $hits = if ((Get-Item -LiteralPath $Path).PSIsContainer) {

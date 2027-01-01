@@ -391,7 +391,6 @@ public sealed partial class MainViewModel : ObservableObject
             StatusText = "Select one photo first.";
             return;
         }
-        if (!TryUsePremiumFeature()) return;
         await RunOcrForSelectedPhotoAsync(OcrProfile.TradingCardFront, string.Empty, "OCR");
     }
 
@@ -408,7 +407,6 @@ public sealed partial class MainViewModel : ObservableObject
             StatusText = "Highlight a region on the preview image first.";
             return;
         }
-        if (!TryUsePremiumFeature()) return;
 
         await RunOcrForSelectedPhotoAsync(OcrProfile.CustomRegion, OcrCustomCropJson, "Highlighted OCR");
     }
